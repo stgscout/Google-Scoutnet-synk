@@ -151,6 +151,35 @@ användarsynken inte har körts eller inte gått igenom på länge, vilket stäm
 att projektet står kvar på v2.0.0. Kontrollera detta vid första körningen efter
 uppgraderingen.
 
+## GENOMFÖRD 2026-08-13 ca 22:00–22:35
+
+Uppgraderingen är utförd skarpt i projektet **ScoutnetSync** och kalkylarket
+**stgscout_grupper**. Steg och verifiering:
+
+1. **Säkerhetskopia**: "Kopia av stgscout_grupper"
+   (`13uVlXxTfZVpDfuisB7j0_2LNYnWD-vBsoc7h3dt-ApI`) med bifogad Apps Script-kod.
+   Verifierad: 60 rader, rubriker och sista raden intakta.
+2. **Kolumn C infogad** i fliken `Grupper`. Verifierat maskinellt att alla 60
+   rader är exakt säkerhetskopians rader med en tom cell inskjuten på index 2 —
+   0 avvikelser.
+3. **Bibliotek** `ScoutnetSynkLib` (`1hTxtv3wkqkwNOAIlCyF0mze1ADRHGI3fqnpeOCd2N-ghuugH_El9ErB3`)
+   tillagt, **version 5** (högsta tillgängliga).
+4. **Alla sex projektfiler ersatta** med v3.3.0-omslagen, konfigurationen
+   inlagd med skarpa API-nycklar. Verifierat efter omladdning att inga
+   v2-konstruktioner finns kvar och att alla filer anropar `ScoutnetSynkLib`.
+5. **`skapaRubrikerGrupper()`** kört — kolumn C har nu rubriken
+   "Etikett för synkronisering" och data ligger på v3:s index.
+6. **`checkKonfigIsOk()`** kört — samtliga kontroller KORREKT.
+7. **`synkroniseraGrupperTestsynk()`** kört (rad 3–10, 45,7 s, Slutfört).
+   0 rader har felmeddelande, grupp-ID orörda.
+8. **Utlösarna omdöpta**: `Anvandare` → `synkroniseraAnvandare`,
+   `GrupperAllaRader` → `synkroniseraGrupperAllaRader`. Head och tiderna
+   (03:00–04:00 respektive 05:00–06:00) oförändrade.
+
+Kvarstår: se avsnittet om `recoveryEmail` nedan samt flytt till ett
+icke-personligt konto (`scoutnet-sync@stgscout.se`) och Delad enhet, där
+utlösarna behöver återskapas eftersom utlösarägarskap inte går att flytta.
+
 ## Föreslagen ordning
 
 1. Ta en kopia av kalkylarket **stgscout_grupper** som säkerhetskopia.
