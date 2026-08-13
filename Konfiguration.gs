@@ -2,6 +2,13 @@
  * @author Emil Öhman <emil.ohman@scouterna.se>
  * @website https://github.com/Scouterna
  * @version 2025-03-26
+ *
+ * STGSCOUT: Anpassad för Sankt Görans Scoutkår (stgscout.se), migrerad från
+ * v2.0.0-formatet (globala "var") till v3.x-formatet (KONFIG_OBJECT).
+ *
+ * OBS: API-nycklarna nedan är PLATSHÅLLARE. De riktiga nycklarna hålls utanför
+ * git (se Konfiguration_secret_stgscout_v3.gs lokalt) och ska klistras in
+ * manuellt i Apps Script-projektet.
  */
 
 
@@ -14,27 +21,28 @@ function checkKonfigIsOk() {
 
 const KONFIG_OBJECT = {};
 
-KONFIG_OBJECT.DOMAIN = "hasselbyscout.se"; //Domänen/Webbsideadressen utan till kåren utan www och som används i Google Workspace
+KONFIG_OBJECT.DOMAIN = "stgscout.se"; //Domänen/Webbsideadressen utan till kåren utan www och som används i Google Workspace
 
-KONFIG_OBJECT.SCOUTNET_GROUP_ID = "12"; //Kår-ID för webbtjänster som kan hittas i Scoutnet om du har tillräcklig behörighet
+KONFIG_OBJECT.SCOUTNET_GROUP_ID = "740"; //Kår-ID för webbtjänster som kan hittas i Scoutnet om du har tillräcklig behörighet
 
 
 //Get a detailed csv/xls/json list of all members
 //Används bland annat för att synkronisera användarkonton med Scoutnet
 //Används vid synkronisering för kårer, ej distrikt
-KONFIG_OBJECT.API_KEY_LIST_ALL = "999888777315979a2a864664695671c7dfe7"; //Kan hittas i Scoutnet om du har tillräcklig behörighet
+KONFIG_OBJECT.API_KEY_LIST_ALL = "SATT_IN_RIKTIG_NYCKEL"; //Kan hittas i Scoutnet om du har tillräcklig behörighet
 
 //Get a csv/xls/json list of members, based on mailing lists you have set up
 //Används bland annat för att synkronisera Google grupper med Scoutnet
-KONFIG_OBJECT.API_KEY_MAILINGLISTS = "11122233356454d0dce624"; //Kan hittas i Scoutnet om du har tillräcklig behörighet
+KONFIG_OBJECT.API_KEY_MAILINGLISTS = "SATT_IN_RIKTIG_NYCKEL"; //Kan hittas i Scoutnet om du har tillräcklig behörighet
 
 //E-post eller scoutnetListId för vart mejl om misstänkt spam till grupper ska skickas till
 //För e-postlistor som anges skickas endast till primär e-postadress listad i Scoutnet
 //T.ex "webmaster@minscoutkår.se, 1234"
-KONFIG_OBJECT.MODERATE_CONTENT_EMAIL = "";
+KONFIG_OBJECT.MODERATE_CONTENT_EMAIL = "torbjorn.einarsson@stgscout.se";
 
+//NYTT i v3.3.0
 //Lista med e-postadresser som ska exkluderas från kårens grupper/e-postlistor om de finns
-KONFIG_OBJECT.EXCLUDE_EMAILS = ["test.testsson@scouterna.se"];
+KONFIG_OBJECT.EXCLUDE_EMAILS = [];
 
 //Inställning om viss kontaktinformation ska synkroniseras till användares Google Workspace-konto
 KONFIG_OBJECT.SYNC_USER_CONTACT_INFO = true;
@@ -42,15 +50,18 @@ KONFIG_OBJECT.SYNC_USER_CONTACT_INFO = true;
 //Inställning om medlems profilbild ska synkroniseras till användares Google Workspace-konto
 KONFIG_OBJECT.SYNC_USER_AVATAR = true;
 
+//NYTT i v3.0.0
 //Inställning om statistik över funktioner som körs och kontaktinformation till kåren ska delas med utvecklaren
 KONFIG_OBJECT.SHARE_STATISTICS_OF_RUNNING_SCRIPTS_AND_GROUP_INFORMATION = false; //Ändra till true om du vill dela statistik
 
 //Adress till profilbild att använda för Googlekonton om ingen finns i Scoutnet
 KONFIG_OBJECT.DEFAULT_USER_AVATAR_URL = "https://web.cdn.scouterna.net/uploads/sites/57/2021/05/avatar.png";
 
+//NYTT i v3.3.0 (var tidigare hårdkodat i Anvandare.gs)
 //Sökväg för underorganisation där alla användarekonton ska synkas
 KONFIG_OBJECT.DEFAULT_ORG_UNIT_PATH = "/Scoutnet";
 
+//NYTT i v3.3.0 (var tidigare hårdkodat i Anvandare.gs)
 //Sökväg för underorganisationen för avstängda användarkonton
 KONFIG_OBJECT.SUSPENDED_ORG_UNIT_PATH = KONFIG_OBJECT.DEFAULT_ORG_UNIT_PATH + "/" + "Avstängda";
 
@@ -73,28 +84,107 @@ KONFIG_OBJECT.SCOUTNET_URL = "www.scoutnet.se"; //Scoutnets webbadress
  */
 KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
   {
-    scoutnetListId: "1234",  //
-    orgUnitPath: "Styrelsen",  //om du skriver Ledare så är det egentligen underorganisationen /Scoutnet/Ledare
-    description: "gruppen med personer i Styrelsen" // valfritt,  beskrivning för att kunna följa loggen lättare
+    scoutnetListId: "7396",
+    orgUnitPath: "Styrelsen",
+    description: "gruppen med personer i Styrelsen"
   },
   {
-    scoutnetListId: "8&rule_id=9874 (Roverscouter), 1122 (Kassör)", //Rover
-    orgUnitPath: "Kårfunk/Rover",
-    description: "Rover och kassörer"
+    scoutnetListId: "7428, (Stimmet ledare)",
+    orgUnitPath: "Ledare/Spårare/Stimmet",
+    description: "Ledare Stimmet"
   },
   {
-    scoutnetListId: "8 (Lurk)", //Ledare, Utmanare, Rover, Kårfunktionärer. Då alla roverscouter och kårkassören redan är med i en lista kommer de ej med här
-    orgUnitPath: "Kårfunk/LURK",
-    description: "Ledare, Utmanare, Rover, Kårfunktionärer"
+    scoutnetListId: "7430, (Flocken ledare)",
+    orgUnitPath: "Ledare/Spårare/Flocken",
+    description: "Ledare Flocken"
+  },
+  {
+    scoutnetListId: "7433, (Styrbord ledare)",
+    orgUnitPath: "Ledare/Upptäckare/Styrbord",
+    description: "Ledare Styrbord"
+  },
+  {
+    scoutnetListId: "7435, (Babord ledare)",
+    orgUnitPath: "Ledare/Upptäckare/Babord",
+    description: "Ledare Babord"
+  },
+  {
+    scoutnetListId: "7441, (PG Väst ledare)",
+    orgUnitPath: "Ledare/Äventyrare/Väst",
+    description: "Ledare Primusgastarna Väst"
+  },
+  {
+    scoutnetListId: "7437, (PG Nord ledare)",
+    orgUnitPath: "Ledare/Äventyrare/Nord",
+    description: "Ledare Primusgastarna Nord"
+  },
+  {
+    scoutnetListId: "7439, (PG Syd ledare)",
+    orgUnitPath: "Ledare/Äventyrare/Syd",
+    description: "Ledare Primusgastarna Syd"
+  },
+  {
+    scoutnetListId: "8739, (Sköldenledare)",
+    orgUnitPath: "Ledare/Utmanare/Skölden",
+    description: "Ledare Drakdräparna Skölden"
+  },
+  {
+    scoutnetListId: "7442, (Svärdetledare)",
+    orgUnitPath: "Ledare/Utmanare/Svärdet",
+    description: "Ledare Drakdräparna Svärdet"
+  },
+  {
+    scoutnetListId: "7424, (RoverScouter)",
+    orgUnitPath: "Avdelningar/Rover",
+    description: "Rover scouter"
+  },
+  {
+    scoutnetListId: "7418 (Ledare)",
+    orgUnitPath: "Ledare/Övriga",
+    description: "Övriga ledare"
+  },
+  {
+    scoutnetListId: "7395 (Båtfogdar)",
+    orgUnitPath: "Kårfunk/Båt",
+    description: "Båtfunktionärer"
+  },
+  {
+    scoutnetListId: "7419 (Funk)",
+    orgUnitPath: "Kårfunk/Övriga",
+    description: "Övriga funktionärer"
+  },
+  {
+    scoutnetListId: "8740 (Skölden Scouter)",
+    orgUnitPath: "Utmanare/Skölden",
+    description: "Utmanare Drakdräparna Skölden"
+  },
+  {
+    scoutnetListId: "3673 (Svärdet Scouter)",
+    orgUnitPath: "Utmanare/Svärdet",
+    description: "Utmanare Drakdräparna Svärdet"
+  },
+  {
+    scoutnetListId: "10547 (Spjutet Scouter)",
+    orgUnitPath: "Utmanare/Spjutet",
+    description: "Utmanare Drakdräparna Spjutet"
+  },
+  {
+    scoutnetListId: "7625 (Övriga)",
+    orgUnitPath: "Övriga",
+    description: "Övriga (=Grupp1)"
   }
 ];
 
 
 /**
  * Inställningar för Kontaktgrupper
+ *
+ * STGSCOUT: Kontaktsynkronisering (Kontakter-Admin.gs / Kontakter-Anvandare.gs) är
+ * ny funktionalitet i v3.0.0 och används inte av kåren i dag. Inställningarna nedan
+ * ligger kvar som mall ifall funktionen ska tas i bruk.
  */
 //Scoutkårens namn
-KONFIG_OBJECT.GROUP_NAME = "Testmall Scoutkår";
+KONFIG_OBJECT.GROUP_NAME = "Sankt Görans Scoutkår";
 
 //Max antal tvingade uppdatering per användare tills det nollställs
 KONFIG_OBJECT.MAX_NUMBER_OF_CONTACTS_FORCE_UPDATE = 10;
@@ -152,7 +242,4 @@ KONFIG_OBJECT.CONTACT_GROUPS_EMAIL_PARTIAL_MEMBER_MATCH_HTMLBODY = '<div dir="lt
 /***Brödtext Html - Slut***/
 
 //Ord som står i en medlems anteckningar som ska med i synkning men bytas ut mot något annat
-KONFIG_OBJECT.NOTE_KEYS_TO_REPLACE = [
-  ["lEdare", "Förälder har ledarintresse"],
-  ["Rabatt", "Rabatter i butiker av intresse"]
-];
+KONFIG_OBJECT.NOTE_KEYS_TO_REPLACE = [];

@@ -1,0 +1,143 @@
+# Uppgradering stgscout: v2.0.0 → v3.3.0
+
+Sammanställning av vad som hänt uppströms och vad som måste göras för kårens
+uppsättning. Framtagen 2026-08-13.
+
+## Nuläge (verifierat i script.google.com 2026-08-13)
+
+Apps Script-projektet **ScoutnetSync**
+(`1lbgZ2t1NXwo8QhiEmQ3mQ3OO-21Rq_WwoMbp6865cSsx8uYfVP3rGXsK`), bundet till
+kalkylarket **stgscout_grupper**
+(`1vjH6dPXmIGA2wRZhW2W_M--KyZSXttJX0Ut_jdmdtA0`, flikar `Grupper` +
+`Medlemslistor`).
+
+| | Live | Uppströms v3.3.0 |
+|---|---|---|
+| Arkitektur | All kod i projektet (6 filer, ~4300 rader) | Tunna omslag + biblioteket `ScoutnetSynkLib` |
+| Bibliotek | **inget** | `ScoutnetSynkLib` |
+| Tjänster | AdminDirectory, Sheets, AdminGroupsSettings | samma |
+| Konfiguration | globala `var domain = ...` | `KONFIG_OBJECT.DOMAIN = ...` |
+| Startfunktion | `Anvandare()` | `synkroniseraAnvandare()` |
+| Kontaktsynk | finns ej | `Kontakter-Admin.gs` + webbapp |
+
+Koden live motsvarar taggen `v2.0.0` (2021-09-09) plus kårens egna ändringar.
+Senaste uppströms är `v3.3.0` (2025-03-26) — fyra släpp emellan.
+
+## Kårens egna ändringar mot v2.0.0
+
+Verifierat genom diff mellan live-koden och grenen `stg`:
+
+1. **`recoveryEmail` sätts från `member.contact_alt_email`** i stället för
+   `member.email` (`Anvandare.gs` rad 416/450/453). **Detta är den enda
+   kodändringen som betyder något — och den går inte att behålla i v3.3.0**,
+   se Risker nedan.
+2. Radintervall i `Start_funktioner.gs`: `(0,25) (26,50) (51,100)` i stället för
+   `(0,10) (11,20) (21,30)`. **Portad** till den här grenen.
+3. `Medlemslistor` tmp-funktion kör rad 3 i stället för rad 1/5. **Portad.**
+4. `userAccountConfig` med 18 poster. **Migrerad** till `KONFIG_OBJECT.USER_ACCOUNT_CONFIG`.
+
+Ändringen "filtrerar ut alla Drakdräpare som ledare" (commit `224062b` på grenen
+`stg`) ligger **inte** live — den innehåller dessutom en bugg
+(`allMembers[i].startsWith(...)` anropas på ett objekt, inte på avdelningsnamnet,
+och kastar `TypeError`). Behovet är i stället löst via egna listposter för
+Svärdet/Skölden/Spjutet i `USER_ACCOUNT_CONFIG`. Den ska alltså inte portas.
+
+## Konfigurationsändringar v2.0.0 → v3.3.0
+
+Alla inställningar byter namn och flyttar in i `KONFIG_OBJECT`:
+
+| v2.0.0 | v3.3.0 |
+|---|---|
+| `domain` | `KONFIG_OBJECT.DOMAIN` |
+| `groupId` | `KONFIG_OBJECT.SCOUTNET_GROUP_ID` |
+| `api_key_list_all` | `KONFIG_OBJECT.API_KEY_LIST_ALL` |
+| `api_key_mailinglists` | `KONFIG_OBJECT.API_KEY_MAILINGLISTS` |
+| `moderateContentEmail` | `KONFIG_OBJECT.MODERATE_CONTENT_EMAIL` |
+| `syncUserContactInfo` | `KONFIG_OBJECT.SYNC_USER_CONTACT_INFO` |
+| `syncUserAvatar` | `KONFIG_OBJECT.SYNC_USER_AVATAR` |
+| `defaultUserAvatarUrl` | `KONFIG_OBJECT.DEFAULT_USER_AVATAR_URL` |
+| `organisationType` | `KONFIG_OBJECT.ORGANISATION_TYPE` |
+| `scoutnet_url` | `KONFIG_OBJECT.SCOUTNET_URL` |
+| `userAccountConfig` | `KONFIG_OBJECT.USER_ACCOUNT_CONFIG` |
+| `spreadsheetUrl_Grupper` | *borttagen* — skriptet är bundet till kalkylarket |
+
+Nya inställningar som inte fanns i v2.0.0:
+
+- `SHARE_STATISTICS_OF_RUNNING_SCRIPTS_AND_GROUP_INFORMATION` (v3.0.0) — satt till
+  `false`. Notera att biblioteket i v3.3.0 varken läser inställningen eller
+  innehåller någon statistikkod; den ligger kvar i mallen men gör inget.
+- `EXCLUDE_EMAILS` (v3.3.0) — lista med adresser som aldrig ska hamna i kårens grupper.
+- `DEFAULT_ORG_UNIT_PATH` / `SUSPENDED_ORG_UNIT_PATH` (v3.3.0) — var tidigare
+  hårdkodat i `Anvandare.gs`. Värdena `/Scoutnet` och `/Scoutnet/Avstängda`
+  motsvarar dagens beteende.
+- Hela `Kontaktgrupper`-blocket (v3.0.0) — ny funktionalitet, används inte i dag.
+
+## Risker att hantera före körning
+
+### 1. Kalkylarket `Grupper` måste få en ny kolumn C — ALLVARLIGT
+
+v3.x lade in kolumnen **"Etikett för synkronisering"** som index 2 (kolumn C).
+Alla kolumner därefter flyttas ett steg åt höger:
+
+| Fält | v2 (dagens ark) | v3.3.0 |
+|---|---|---|
+| namn | A | A |
+| e-post | B | B |
+| **etikett** | – | **C** |
+| scoutnet_list_id | C | D |
+| synk_option | D | E |
+| scoutnet_list_id_send | E | F |
+| synk_option_send | F | G |
+| scoutnet_list_id_receive | G | H |
+| synk_option_receive | H | I |
+| customFooterText | I | J |
+| groupId | J | K |
+| cell_url | K | L |
+| isArchived | L | M |
+| group_moderate_content_email | M | N |
+| felmeddelande | N | O |
+
+Kårens ark har i dag v2-layouten (~50 grupprader). **Körs v3.3.0 mot det arket
+utan att först infoga en tom kolumn C läses varje fält från fel kolumn** —
+Scoutnet-id hämtas från etikettkolumnen, Grupp-ID från fel plats osv. Det kan
+skriva fel medlemmar till fel Google-grupper.
+
+Åtgärd: infoga en tom kolumn före nuvarande C i fliken `Grupper`, kör sedan
+`skapaRubrikerGrupper()` för att sätta rubrikerna.
+
+### 2. `recoveryEmail` byter beteende
+
+Biblioteket i v3.3.0 sätter `user.recoveryEmail = member.email`
+(`Bibliotek/Anvandare-lib.gs` rad 456). Kårens anpassning som använder
+`member.contact_alt_email` finns inte där, och funktionen `getScoutleaders_()`
+är privat i biblioteket. Eftersom biblioteket inte går att redigera finns tre
+vägar:
+
+1. Acceptera uppströms beteende (återställningsadress = `member.email`).
+2. Lägga ett ärende/PR uppströms om att göra fältet konfigurerbart.
+3. Kopiera bibliotekskoden till projektet i stället för att länka biblioteket —
+   ger tillbaka full kontroll men då är man tillbaka i manuell uppgradering.
+
+Beslut behövs innan användarsynken körs skarpt.
+
+### 3. `Medlemslistor` — rättad bugg
+
+I v2 pekade både `email_cc` och `email_bcc` på kolumnindex 11. v3.3.0 rättar
+`email_bcc` till 12. Kontrollera att kolumn M i fliken `Medlemslistor`
+innehåller bcc-adresser och inget annat.
+
+## Föreslagen ordning
+
+1. Ta en kopia av kalkylarket **stgscout_grupper** som säkerhetskopia.
+2. Infoga ny kolumn C i fliken `Grupper` (se punkt 1 ovan).
+3. Lägg till biblioteket `ScoutnetSynkLib` i projektet och välj senaste versionen.
+4. Ersätt de sex projektfilerna med de tunna omslagen från den här grenen och
+   klistra in `Konfiguration.gs` med riktiga API-nycklar.
+5. Kör `checkKonfigIsOk()` — den validerar hela `KONFIG_OBJECT`.
+6. Kör `skapaRubrikerGrupper()` och `skapaRubrikerMedlemslistor()`.
+7. Kör `synkroniseraAnvandare()` och `synkroniseraGrupperTestsynk()` manuellt en
+   gång — nya behörigheter behöver godkännas.
+8. Kontrollera/uppdatera tidsutlösarna: de pekar i dag på de gamla namnen
+   `Anvandare` och `Grupper` som inte längre finns.
+
+Uppströms instruktion: <https://github.com/Scouterna/Google-Scoutnet-synk/wiki/Uppdatera-version>

@@ -27,15 +27,15 @@ function synkroniseraAnvandareOchGrupper() {
  * Går att ange enbart etikett om så önskas.
  */
 function synkroniseraGrupperVissaRader1() {
-  synkroniseraGrupper_(0, 10);
+  synkroniseraGrupper_(0, 25);
 }
 
 function synkroniseraGrupperVissaRader2() {
-  synkroniseraGrupper_(11, 20);
+  synkroniseraGrupper_(26, 50);
 }
 
 function synkroniseraGrupperVissaRader3() {
-  synkroniseraGrupper_(21, 30);
+  synkroniseraGrupper_(51, 100);
 }
 
 function synkroniseraGrupperVissaRaderOchEtikett1() {

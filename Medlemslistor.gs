@@ -10,7 +10,7 @@
  * medlemslista på en specifik rad
  */
 function medlemslistorVissaRaderUppdateraEnbartTmp() {
-  ScoutnetSynkLib.uppdateraMedlemslistor(KONFIG_OBJECT, 5, 5);
+  ScoutnetSynkLib.uppdateraMedlemslistor(KONFIG_OBJECT, 3, 3);
 }
 
 
