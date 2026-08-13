@@ -105,7 +105,35 @@ skriva fel medlemmar till fel Google-grupper.
 Åtgärd: infoga en tom kolumn före nuvarande C i fliken `Grupper`, kör sedan
 `skapaRubrikerGrupper()` för att sätta rubrikerna.
 
-### 2. `recoveryEmail` byter beteende
+### 2. `recoveryEmail` byter beteende — MÄTT 2026-08-13
+
+Uppströms bygger kontots adress som `förnamn.efternamn@DOMAIN`
+(`Bibliotek/Anvandare-lib.gs:205`), **inte** från `member.email`. Uppströms
+utgår alltså från att `member.email` är medlemmens *externa* adress, och då är
+det rimligt att använda den som återställningsadress.
+
+Kåren har motsatt konvention: huvudadressen i Scoutnet sätts till
+`x.y@stgscout.se`. Mätning mot Scoutnet-API:t 2026-08-13:
+
+- 296 medlemmar totalt: **95** har `@stgscout.se` som huvudadress, 200 har en
+  extern adress, 1 saknar adress.
+- 286 konton finns under `/Scoutnet` (161 av dem avstängda). 162 har en
+  återställningsadress satt.
+- **92 konton får `recoveryEmail` = sin egen adress** när v3-synken körs.
+
+Det kraschar inte: 8 konton låg redan i det läget, så Google accepterar en
+självrefererande återställningsadress. Synken rapporterar alltså lyckad körning
+samtidigt som den tyst skriver över korrekta alternativadresser.
+
+Rätt fält för kårens konvention är Scoutnets **"Alternativ e-post"**
+(`contact_alt_email`) — precis det som v2-anpassningen använde. Värdena går
+alltid att återskapa från Scoutnet eftersom fältet ligger kvar där.
+
+Säkerhetskopia av läget före körning finns i fliken
+`backup_recovery_2026-08-13` (286 konton, kolumnerna primaryEmail,
+recoveryEmail, recoveryPhone, orgUnitPath, suspended).
+
+
 
 Biblioteket i v3.3.0 sätter `user.recoveryEmail = member.email`
 (`Bibliotek/Anvandare-lib.gs` rad 456). Kårens anpassning som använder
@@ -179,6 +207,34 @@ Uppgraderingen är utförd skarpt i projektet **ScoutnetSync** och kalkylarket
 Kvarstår: se avsnittet om `recoveryEmail` nedan samt flytt till ett
 icke-personligt konto (`scoutnet-sync@stgscout.se`) och Delad enhet, där
 utlösarna behöver återskapas eftersom utlösarägarskap inte går att flytta.
+
+## Fem döda Scoutnet-listor borttagna 2026-08-13
+
+Körningen av `synkroniseraAnvandare` 22:55 **misslyckades** efter 422 s. Loggen
+visade `Gick ej att hämta listan ... från Scoutnet` för fem listor, följt av
+`IllegalStateException`. Orsaken är att listorna inte längre finns i Scoutnet —
+API:t svarar med en 404-sida ("Sidan fanns inte!"), identisk för alla fem, och
+de saknas i listindexet som innehåller 53 listor:
+
+| Lista | Namn i konfigurationen | Org-enhet som blir utan |
+|---|---|---|
+| 7437 | PG Nord ledare | `Ledare/Äventyrare/Nord` |
+| 7439 | PG Syd ledare | `Ledare/Äventyrare/Syd` |
+| 7442 | Svärdetledare | `Ledare/Utmanare/Svärdet` |
+| 7395 | Båtfogdar | `Kårfunk/Båt` |
+| 3673 | Svärdet Scouter | `Utmanare/Svärdet` |
+
+Efterföljarlistorna är redan täckta av `7418 (Ledare)`: samtliga 5 i
+`16403 (Ost - ledare)` och båda 2 i `10546 (spjutet-ledare)`. Ingen förlorar
+alltså sitt konto när posterna tas bort — de hamnar i `Ledare/Övriga` i stället
+för en egen org-enhet.
+
+**Obs:** detta gick *inte* att verifiera för `7395 (Båtfogdar)`. Listan svarar
+404, så det går inte att se vilka som stod på den. Kontrollera att
+båtfunktionärerna täcks av `7418`/`7419` innan nästa fullständiga användarsynk.
+
+Kvarvarande 14 listor är kontrollerade mot Scoutnets listindex och finns alla.
+Fliken `Grupper` använder inga döda list-id.
 
 ## Föreslagen ordning
 

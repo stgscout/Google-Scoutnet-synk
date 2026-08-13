@@ -113,26 +113,18 @@ KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
     orgUnitPath: "Ledare/Äventyrare/Väst",
     description: "Ledare Primusgastarna Väst"
   },
-  {
-    scoutnetListId: "7437, (PG Nord ledare)",
-    orgUnitPath: "Ledare/Äventyrare/Nord",
-    description: "Ledare Primusgastarna Nord"
-  },
-  {
-    scoutnetListId: "7439, (PG Syd ledare)",
-    orgUnitPath: "Ledare/Äventyrare/Syd",
-    description: "Ledare Primusgastarna Syd"
-  },
+  //BORTTAGNA 2026-08-13: listorna 7437 (PG Nord ledare) och 7439 (PG Syd ledare)
+  //finns inte längre i Scoutnet (API:t svarar 404). Avdelningarna har ersatts av
+  //Primus Ost, lista 16403 "Ost - ledare". Samtliga 5 i den listan täcks redan av
+  //7418 (Ledare) nedan, så ingen förlorar sitt konto.
   {
     scoutnetListId: "8739, (Sköldenledare)",
     orgUnitPath: "Ledare/Utmanare/Skölden",
     description: "Ledare Drakdräparna Skölden"
   },
-  {
-    scoutnetListId: "7442, (Svärdetledare)",
-    orgUnitPath: "Ledare/Utmanare/Svärdet",
-    description: "Ledare Drakdräparna Svärdet"
-  },
+  //BORTTAGEN 2026-08-13: lista 7442 (Svärdetledare) finns inte längre i Scoutnet.
+  //Utmanaravdelningarna är i dag Skölden och Spjutet. Spjutets ledare (lista 10546)
+  //täcks redan av 7418 (Ledare).
   {
     scoutnetListId: "7424, (RoverScouter)",
     orgUnitPath: "Avdelningar/Rover",
@@ -143,11 +135,9 @@ KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
     orgUnitPath: "Ledare/Övriga",
     description: "Övriga ledare"
   },
-  {
-    scoutnetListId: "7395 (Båtfogdar)",
-    orgUnitPath: "Kårfunk/Båt",
-    description: "Båtfunktionärer"
-  },
+  //BORTTAGEN 2026-08-13: lista 7395 (Båtfogdar) finns inte längre i Scoutnet.
+  //Ingen uppenbar efterföljare i listindexet - kontrollera om båtfunktionärerna
+  //ska ha en egen lista igen, annars fångas de av 7419 (Funk).
   {
     scoutnetListId: "7419 (Funk)",
     orgUnitPath: "Kårfunk/Övriga",
@@ -158,11 +148,8 @@ KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
     orgUnitPath: "Utmanare/Skölden",
     description: "Utmanare Drakdräparna Skölden"
   },
-  {
-    scoutnetListId: "3673 (Svärdet Scouter)",
-    orgUnitPath: "Utmanare/Svärdet",
-    description: "Utmanare Drakdräparna Svärdet"
-  },
+  //BORTTAGEN 2026-08-13: lista 3673 (Svärdet Scouter) finns inte längre i Scoutnet.
+  //Utmanarscouterna ligger i dag i Skölden (8740) och Spjutet (10547) nedan.
   {
     scoutnetListId: "10547 (Spjutet Scouter)",
     orgUnitPath: "Utmanare/Spjutet",
