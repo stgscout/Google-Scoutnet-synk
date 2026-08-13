@@ -169,6 +169,13 @@ KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
     description: "Utmanare Drakdräparna Spjutet"
   },
   {
+    //Placerad efter ledarlistorna: de i Rorkultingarna som har ledarroll matchas
+    //redan av en tidigare lista och behåller sin org-enhet under Ledare/...
+    scoutnetListId: "16602 (Rorkultingarna)",
+    orgUnitPath: "Avdelningar/Rover",
+    description: "Rorkultingarna"
+  },
+  {
     scoutnetListId: "7625 (Övriga)",
     orgUnitPath: "Övriga",
     description: "Övriga (=Grupp1)"

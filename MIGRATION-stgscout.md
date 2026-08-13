@@ -126,6 +126,31 @@ I v2 pekade både `email_cc` och `email_bcc` på kolumnindex 11. v3.3.0 rättar
 `email_bcc` till 12. Kontrollera att kolumn M i fliken `Medlemslistor`
 innehåller bcc-adresser och inget annat.
 
+## Rorkultingarna (lista 16602) — tillagd i USER_ACCOUNT_CONFIG
+
+Tillagd sist, precis före `7625 (Övriga)`, med `orgUnitPath: "Avdelningar/Rover"`.
+
+Listan har 18 medlemmar, alla på avdelningen Rorkultingarna, födda 2004–2007.
+Simulering mot Scoutnet-API:t (först matchande lista vinner, `Anvandare-lib.gs:59`)
+ger detta utfall:
+
+- 6 med ledarroll matchas av tidigare listor och behåller sin org-enhet
+  (`styrelsen`, `Väst-ledare`, `Flocken-ledare`, `ledare`).
+- 7 matchas av listan `funk` (7419) → `Kårfunk/Övriga`.
+- **5 matchades tidigare av ingen lista alls**: Kerstin Frejd, Simon Persson Holm,
+  Anna Campbell, Olle Blix Inganäs, Emelina Alnebo. De har konton i dag, men
+  eftersom `synkroniseraAnvandare()` stänger av alla konton i `/Scoutnet` som
+  ingen lista matchar (`Anvandare-lib.gs:103-105`) hade de blivit **avstängda**
+  vid nästa körning. Den nya posten håller dem aktiva i `Avdelningar/Rover`.
+
+Notera: de 5 som i dag **saknar** stgscout.se-konto (Julia Carlheim-Gyllenskiöld,
+Arvid Wegler, Léo Bonnel, Emil Örnstedt, Emanuel Malm) matchas redan av `funk`
+respektive `Väst-ledare`. Den nya posten ger dem alltså inga konton — de borde
+redan ha fått konton av befintlig konfiguration. Att de saknas tyder på att
+användarsynken inte har körts eller inte gått igenom på länge, vilket stämmer med
+att projektet står kvar på v2.0.0. Kontrollera detta vid första körningen efter
+uppgraderingen.
+
 ## Föreslagen ordning
 
 1. Ta en kopia av kalkylarket **stgscout_grupper** som säkerhetskopia.
