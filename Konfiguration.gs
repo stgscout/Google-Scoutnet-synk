@@ -105,9 +105,12 @@ KONFIG_OBJECT.USER_ACCOUNT_CONFIG = [
     description: "Rover scouter"
   },
   {
-    scoutnetListId: "7418 (Ledare)",
+    //Listan 7418 har tva regler i Scoutnet. Ett anrop utan rule_id ger BARA
+    //regel 9645 (rollbaserad), inte foreningen av bada. Darfor anges regeln
+    //24776 (Ledar-avdelning) explicit som ett andra anrop.
+    scoutnetListId: "7418 (Ledare roll), 7418&rule_id=24776 (Ledar-avdelning)",
     orgUnitPath: "Ledare",
-    description: "Ledare avdelning eller roll"
+    description: "Ledare via roll eller avdelningstillhorighet"
   },
   {
     scoutnetListId: "7419 (Funk)",
