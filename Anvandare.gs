@@ -566,6 +566,41 @@ function stgAnv_getAllowedFromEmailAdresses_() {
 
 
 /**
+ * Läser en inställning eller mejlmall hierarkiskt:
+ *   1. KONFIG_OBJECT (Konfiguration.gs) om angiven där
+ *   2. MEJL_MALLAR (Mejl_mallar.gs) som delbar standard
+ *   3. fallback
+ *
+ * @param {Object} konfig
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ */
+function stgAnv_getSetting_(konfig, key, fallback) {
+  if (konfig && konfig[key] !== undefined && konfig[key] !== null) {
+    return konfig[key];
+  }
+  if (typeof MEJL_MALLAR !== "undefined" && MEJL_MALLAR && MEJL_MALLAR[key] !== undefined) {
+    return MEJL_MALLAR[key];
+  }
+  return fallback;
+}
+
+
+/**
+ * Returnerar kårens visningsnamn för mejlmallar ({{groupName}}).
+ *
+ * @param {Object} konfig
+ * @returns {string}
+ */
+function stgAnv_getGroupName_(konfig) {
+  return stgAnv_getSetting_(konfig, "WELCOME_EMAIL_SENDER_NAME", "") ||
+    stgAnv_getSetting_(konfig, "GROUP_NAME", "") ||
+    (konfig && konfig.DOMAIN ? konfig.DOMAIN : "");
+}
+
+
+/**
  * Returnerar giltighetstid för tillfälligt lösenord i dagar och timmar.
  * Stöder både WELCOME_EMAIL_PASSWORD_EXPIRY_DAYS (standard: 5 dagar)
  * och äldre WELCOME_EMAIL_PASSWORD_EXPIRY_HOURS.
@@ -574,12 +609,14 @@ function stgAnv_getAllowedFromEmailAdresses_() {
  * @returns {{days: number, hours: number}}
  */
 function stgAnv_getPasswordExpiry_(konfig) {
-  if (konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_DAYS !== undefined && Number(konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_DAYS) > 0) {
-    const days = Number(konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_DAYS);
+  const daysVal = stgAnv_getSetting_(konfig, "WELCOME_EMAIL_PASSWORD_EXPIRY_DAYS", undefined);
+  if (daysVal !== undefined && Number(daysVal) > 0) {
+    const days = Number(daysVal);
     return { days: days, hours: days * 24 };
   }
-  if (konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_HOURS !== undefined && Number(konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_HOURS) > 0) {
-    const hours = Number(konfig.WELCOME_EMAIL_PASSWORD_EXPIRY_HOURS);
+  const hoursVal = stgAnv_getSetting_(konfig, "WELCOME_EMAIL_PASSWORD_EXPIRY_HOURS", undefined);
+  if (hoursVal !== undefined && Number(hoursVal) > 0) {
+    const hours = Number(hoursVal);
     return { days: Math.round((hours / 24) * 10) / 10, hours: hours };
   }
   return { days: 5, hours: 120 };
@@ -610,11 +647,12 @@ function stgAnv_sendWelcomeEmail_(konfig, member, primaryEmail, recoveryEmail, r
     expiryDays: expiry.days,
     expiryHours: expiry.hours,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.WELCOME_EMAIL_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.WELCOME_EMAIL_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "WELCOME_EMAIL_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "WELCOME_EMAIL_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   try {
@@ -651,11 +689,12 @@ function stgAnv_sendReminderEmail_(konfig, member, primaryEmail, recoveryEmail, 
     expiryDays: expiry.days,
     expiryHours: expiry.hours,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.WELCOME_REMINDER_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.WELCOME_REMINDER_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "WELCOME_REMINDER_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "WELCOME_REMINDER_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   try {
@@ -692,11 +731,12 @@ function stgAnv_sendPasswordResetHelpEmail_(konfig, member, primaryEmail, recove
     expiryDays: expiry.days,
     expiryHours: expiry.hours,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.PASSWORD_RESET_HELP_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.PASSWORD_RESET_HELP_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "PASSWORD_RESET_HELP_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "PASSWORD_RESET_HELP_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   try {
@@ -982,11 +1022,12 @@ function stgAnv_sendAdminPasswordResetEmail_(konfig, member, primaryEmail, recov
     expiryDays: expiry.days,
     expiryHours: expiry.hours,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.ADMIN_PASSWORD_RESET_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.ADMIN_PASSWORD_RESET_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "ADMIN_PASSWORD_RESET_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "ADMIN_PASSWORD_RESET_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   try {
@@ -1024,11 +1065,12 @@ function stgAnv_sendReactivationEmail_(konfig, member, primaryEmail, recoveryEma
     expiryDays: expiry.days,
     expiryHours: expiry.hours,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.REACTIVATION_EMAIL_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.REACTIVATION_EMAIL_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "REACTIVATION_EMAIL_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "REACTIVATION_EMAIL_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   try {
@@ -1174,11 +1216,12 @@ function stgAnv_send2FAInstructionsEmail_(konfig, member, primaryEmail, recovery
     recoveryEmail: recoveryEmail || "",
     roleNote: roleNote,
     domain: konfig.DOMAIN,
-    adminEmail: konfig.WELCOME_EMAIL_ADMIN_EMAIL || ("admin@" + konfig.DOMAIN)
+    groupName: stgAnv_getGroupName_(konfig),
+    adminEmail: stgAnv_getSetting_(konfig, "WELCOME_EMAIL_ADMIN_EMAIL", "") || ("admin@" + konfig.DOMAIN)
   };
 
-  const subject = stgAnv_renderTemplate_(konfig.TWO_FA_EMAIL_SUBJECT, vars);
-  const body = stgAnv_renderTemplate_(konfig.TWO_FA_EMAIL_BODY, vars);
+  const subject = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "TWO_FA_EMAIL_SUBJECT", ""), vars);
+  const body = stgAnv_renderTemplate_(stgAnv_getSetting_(konfig, "TWO_FA_EMAIL_BODY", ""), vars);
   const emailOptions = stgAnv_buildEmailOptions_(konfig);
 
   if (
@@ -1535,7 +1578,7 @@ function stgAnv_createAccount_(konfig, member, orgUnitPath) {
     return;
   }
 
-  if (konfig.SEND_WELCOME_EMAIL) {
+  if (stgAnv_getSetting_(konfig, "SEND_WELCOME_EMAIL", false)) {
     if (recoveryEmail) {
       const sent = stgAnv_sendWelcomeEmail_(konfig, member, user.primaryEmail, recoveryEmail, phnum_recovery, temporaryPassword);
       if (sent) {
@@ -1652,7 +1695,7 @@ function stgAnv_updateAccount_(konfig, member, useraccount, orgUnitPath, default
   const tempPwState = stgAnv_getCustomKeyword_(useraccount, "temp_password_state");
 
   const expiryHours = stgAnv_getPasswordExpiry_(konfig).hours;
-  const reminderDays = Number(konfig.WELCOME_REMINDER_AFTER_DAYS) || 7;
+  const reminderDays = Number(stgAnv_getSetting_(konfig, "WELCOME_REMINDER_AFTER_DAYS", 7)) || 7;
 
   const user = {};
   const keywordUpdates = {};
@@ -1755,7 +1798,7 @@ function stgAnv_updateAccount_(konfig, member, useraccount, orgUnitPath, default
   }
 
   // Skicka återaktiveringsmejl när ett avstängt konto aktiveras igen
-  if (wasSuspended && accountUpdateSucceeded && konfig.SEND_REACTIVATION_EMAIL) {
+  if (wasSuspended && accountUpdateSucceeded && stgAnv_getSetting_(konfig, "SEND_REACTIVATION_EMAIL", false)) {
     if (desiredRecoveryEmail) {
       stgAnv_sendReactivationEmail_(konfig, member, useraccount.primaryEmail, desiredRecoveryEmail, phnum_recovery);
     }
@@ -1769,7 +1812,7 @@ function stgAnv_updateAccount_(konfig, member, useraccount, orgUnitPath, default
   // 2 timmars marginal hanterar normal tidsfönsterskillnad i nattliga Apps Script-utlösare.
   const reminderThresholdMs = Math.max(0, (reminderDays * 24 - 2) * 3600 * 1000);
   if (
-    konfig.SEND_WELCOME_REMINDER_EMAIL &&
+    stgAnv_getSetting_(konfig, "SEND_WELCOME_REMINDER_EMAIL", false) &&
     neverLoggedIn &&
     !isNaN(welcomeSentMs) &&
     !reminderSentAtStr &&
