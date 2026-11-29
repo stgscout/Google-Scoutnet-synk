@@ -138,15 +138,42 @@ function menySkickaLosenordsinstruktioner() {
 
 
 /**
- * Menyval: Torrkörning för välkomstmejl till befintliga ej inloggade konton.
+ * Formaterar en lista med kontodetaljer (skapandedatum, e-post, org-enhet) med nyaste överst.
+ *
+ * @param {Object[]} details
+ * @param {number} [maxItems=20]
+ * @returns {string}
+ */
+function stgMeny_formatAccountDetails_(details, maxItems) {
+  const limit = maxItems || 20;
+  if (!details || details.length === 0) {
+    return "(inga)";
+  }
+  const prefix = (KONFIG_OBJECT.DEFAULT_ORG_UNIT_PATH || "/Scoutnet") + "/";
+  const lines = details.slice(0, limit).map(d => {
+    let ou = d.orgUnitPath || "";
+    if (ou.startsWith(prefix)) {
+      ou = ou.substring(prefix.length);
+    }
+    return d.created + "  " + d.email + (ou ? "  (" + ou + ")" : "");
+  });
+  if (details.length > limit) {
+    lines.push("... och " + (details.length - limit) + " äldre till");
+  }
+  return lines.join("\n");
+}
+
+
+/**
+ * Menyval: Torrkörning för välkomstmejl till befintliga ej inloggade konton (nyast överst).
  */
 function menyEjInloggadeTorrkorning() {
   const ui = SpreadsheetApp.getUi();
   const res = skickaValkomstmejlTillEjInloggadeTorrkorning();
   ui.alert(
-    "Torrkörning — Ej inloggade konton (inga mejl skickades)",
-    "Skulle få välkomstmejl (" + res.sent.length + "):\n" + stgMeny_formatList_(res.sent) +
-      "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatList_(res.missingEmail) +
+    "Torrkörning — Ej inloggade konton, nyast överst (inga mejl skickades)",
+    "Skulle få välkomstmejl (" + res.sent.length + "):\n" + stgMeny_formatAccountDetails_(res.sentDetails, 20) +
+      "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatAccountDetails_(res.missingEmailDetails, 10) +
       "\n\nHoppade över (" + res.skipped.length + ")",
     ui.ButtonSet.OK
   );
@@ -160,7 +187,10 @@ function menyEjInloggadeSkicka() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.prompt(
     "Skicka välkomstmejl till ej inloggade",
-    "Ange en eller flera @" + KONFIG_OBJECT.DOMAIN + "-adresser (kommaseparerade),\neller lämna fältet TOMT för alla aktiva ej inloggade som inte fått välkomstmejl ännu:",
+    "Ange något av följande:\n" +
+      "• En eller flera @" + KONFIG_OBJECT.DOMAIN + "-adresser (kommaseparerade)\n" +
+      "• Ett startdatum ÅÅÅÅ-MM-DD (t.ex. 2026-08-01) för konton skapade fr.o.m. det datumet\n" +
+      "• Lämna TOMT för alla aktiva ej inloggade som inte fått välkomstmejl ännu:",
     ui.ButtonSet.OK_CANCEL
   );
   if (resp.getSelectedButton() !== ui.Button.OK) {
@@ -174,7 +204,7 @@ function menyEjInloggadeSkicka() {
     ui.alert(
       "Inga mottagare",
       "Inga konton matchade för utskick.\n\nSaknar extern e-post (" + preview.missingEmail.length + "):\n" +
-        stgMeny_formatList_(preview.missingEmail) +
+        stgMeny_formatAccountDetails_(preview.missingEmailDetails, 10) +
         "\n\nHoppade över (" + preview.skipped.length + ")",
       ui.ButtonSet.OK
     );
@@ -183,8 +213,8 @@ function menyEjInloggadeSkicka() {
 
   const confirm = ui.alert(
     "Bekräfta utskick av välkomstmejl",
-    "Detta sätter ett nytt 5-dagars tillfälligt lösenord och skickar välkomstmejl till " + preview.sent.length + " konto(n):\n\n" +
-      stgMeny_formatList_(preview.sent) + "\n\nVill du fortsätta?",
+    "Detta sätter ett nytt 5-dagars tillfälligt lösenord och skickar välkomstmejl till " + preview.sent.length + " konto(n) (nyast överst):\n\n" +
+      stgMeny_formatAccountDetails_(preview.sentDetails, 20) + "\n\nVill du fortsätta?",
     ui.ButtonSet.YES_NO
   );
   if (confirm !== ui.Button.YES) {
@@ -194,8 +224,8 @@ function menyEjInloggadeSkicka() {
   const res = skickaValkomstmejlTillEjInloggade(input || undefined);
   ui.alert(
     "Resultat — Välkomstmejl till ej inloggade",
-    "Skickade (" + res.sent.length + "):\n" + stgMeny_formatList_(res.sent) +
-      "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatList_(res.missingEmail) +
+    "Skickade (" + res.sent.length + "):\n" + stgMeny_formatAccountDetails_(res.sentDetails, 20) +
+      "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatAccountDetails_(res.missingEmailDetails, 10) +
       "\n\nHoppade över (" + res.skipped.length + ")",
     ui.ButtonSet.OK
   );

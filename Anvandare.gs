@@ -784,16 +784,39 @@ function stgAnv_getMemberNoFromGoogleUser_(useraccount) {
 
 
 /**
+ * Returnerar kontots skapandedatum som ÅÅÅÅ-MM-DD (eller "(okänt)" om det saknas).
+ *
+ * @param {Object} useraccount
+ * @returns {string}
+ */
+function stgAnv_formatCreationDate_(useraccount) {
+  if (!useraccount || !useraccount.creationTime) {
+    return "(okänt)";
+  }
+  const str = String(useraccount.creationTime);
+  return str.length >= 10 ? str.substring(0, 10) : str;
+}
+
+
+/**
  * Skickar (eller torrkör) välkomstmejl + nytt tillfälligt 5-dagars lösenord till
  * befintliga aktiva konton under /Scoutnet som aldrig har loggat in.
+ * Resultatet sorteras med nyast skapade konton överst.
  *
  * @param {Object} konfig
- * @param {string|string[]} [endastEpost]
+ * @param {string|string[]} [endastEpostEllerDatum] - Valfritt: e-postadress(er) eller startdatum "ÅÅÅÅ-MM-DD"
  * @param {boolean} dryRun
- * @returns {{sent: string[], skipped: string[], missingEmail: string[]}}
+ * @returns {{sent: string[], sentDetails: Object[], skipped: string[], missingEmail: string[], missingEmailDetails: Object[]}}
  */
-function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpost, dryRun) {
-  const filterEmails = stgAnv_parseEmailFilter_(endastEpost);
+function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpostEllerDatum, dryRun) {
+  let createdSinceDate = "";
+  let filterEmails = [];
+  if (typeof endastEpostEllerDatum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(endastEpostEllerDatum.trim())) {
+    createdSinceDate = endastEpostEllerDatum.trim();
+  }
+  else {
+    filterEmails = stgAnv_parseEmailFilter_(endastEpostEllerDatum);
+  }
   const explicitTarget = filterEmails.length > 0;
 
   const allMembers = "group" === konfig.ORGANISATION_TYPE
@@ -805,27 +828,44 @@ function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpost, dr
   }
 
   const useraccounts = stgAnv_getGoogleAccounts_(konfig);
-  const summary = { sent: [], skipped: [], missingEmail: [] };
+  // Sortera nyast skapade konto överst
+  useraccounts.sort((a, b) => (Date.parse(b && b.creationTime ? b.creationTime : "") || 0) - (Date.parse(a && a.creationTime ? a.creationTime : "") || 0));
 
-  console.info(dryRun ? "=== TORRKÖRNING: Välkomstmejl till ej inloggade ===" : "=== SKICKAR välkomstmejl till ej inloggade ===");
+  const summary = {
+    sent: [],
+    sentDetails: [],
+    skipped: [],
+    missingEmail: [],
+    missingEmailDetails: []
+  };
+
+  console.info(
+    "%s: Välkomstmejl till ej inloggade%s",
+    dryRun ? "=== TORRKÖRNING" : "=== SKICKAR",
+    createdSinceDate ? " (skapade fr.o.m. " + createdSinceDate + ") ===" : " ==="
+  );
 
   for (let i = 0; i < useraccounts.length; i++) {
     const u = useraccounts[i];
     const primaryEmail = (u.primaryEmail || "").toLowerCase();
+    const createdDate = stgAnv_formatCreationDate_(u);
 
     if (explicitTarget && !filterEmails.includes(primaryEmail)) {
       continue;
     }
+    if (createdSinceDate && (createdDate === "(okänt)" || createdDate < createdSinceDate)) {
+      continue;
+    }
     if (u.suspended) {
       if (explicitTarget) {
-        console.warn("Hoppar över %s — kontot är avstängt.", u.primaryEmail);
+        console.warn("Hoppar över %s [skapad %s] — kontot är avstängt.", u.primaryEmail, createdDate);
         summary.skipped.push(u.primaryEmail);
       }
       continue;
     }
     if (!stgAnv_hasNeverLoggedIn_(u)) {
       if (explicitTarget) {
-        console.warn("Hoppar över %s — användaren har redan loggat in (%s). Använd skickaLosenordsinstruktioner() i stället.", u.primaryEmail, u.lastLoginTime);
+        console.warn("Hoppar över %s [skapad %s] — användaren har redan loggat in (%s). Använd skickaLosenordsinstruktioner() i stället.", u.primaryEmail, createdDate, u.lastLoginTime);
         summary.skipped.push(u.primaryEmail);
       }
       continue;
@@ -833,7 +873,7 @@ function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpost, dr
 
     const alreadySentWelcome = stgAnv_getCustomKeyword_(u, "welcome_email_sent");
     if (!explicitTarget && alreadySentWelcome) {
-      console.log("Hoppar över %s — välkomstmejl redan skickat (%s).", u.primaryEmail, alreadySentWelcome);
+      console.log("Hoppar över %s [skapad %s] — välkomstmejl redan skickat (%s).", u.primaryEmail, createdDate, alreadySentWelcome);
       summary.skipped.push(u.primaryEmail);
       continue;
     }
@@ -850,16 +890,24 @@ function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpost, dr
     const recoveryEmail = stgAnv_resolveRecoveryEmail_(konfig, member, u.recoveryEmail);
     const phnum = stgAnv_intPhoneNumber_(member.contact_mobile_phone);
     const phnumRecovery = stgAnv_validatePhonenumberForE164_(phnum) ? phnum : (u.recoveryPhone || "");
+    const detail = {
+      email: u.primaryEmail,
+      created: createdDate,
+      recoveryEmail: recoveryEmail,
+      orgUnitPath: u.orgUnitPath || ""
+    };
 
     if (!recoveryEmail) {
-      console.warn("SAKNAR extern e-post för %s (%s %s) — kan inte skicka välkomstmejl.", u.primaryEmail, member.first_name, member.last_name);
+      console.warn("SAKNAR extern e-post för %s [skapad %s] (%s %s) — kan inte skicka välkomstmejl.", u.primaryEmail, createdDate, member.first_name, member.last_name);
       summary.missingEmail.push(u.primaryEmail);
+      summary.missingEmailDetails.push(detail);
       continue;
     }
 
     if (dryRun) {
-      console.info("[TORRKÖRNING] Skulle skicka välkomstmejl för %s → %s (återställningsmobil: %s)", u.primaryEmail, recoveryEmail, phnumRecovery || "(saknas)");
+      console.info("[TORRKÖRNING] %s  %s → %s (mobil: %s)", createdDate, u.primaryEmail, recoveryEmail, phnumRecovery || "(saknas)");
       summary.sent.push(u.primaryEmail);
+      summary.sentDetails.push(detail);
       continue;
     }
 
@@ -897,6 +945,7 @@ function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpost, dr
         console.error("Kunde inte spara welcome_email_sent-nyckelord på %s: %s", u.primaryEmail, err.message);
       }
       summary.sent.push(u.primaryEmail);
+      summary.sentDetails.push(detail);
     }
     else {
       summary.skipped.push(u.primaryEmail);
