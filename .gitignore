@@ -1,0 +1,13 @@
+# Hemliga konfigurationer och API-nycklar
+*secret*
+Konfiguration_current.gs
+konf2.gs
+get_mail_lists.sh
+
+# Exporterade medlemsdata / rapporter (innehåller personuppgifter)
+*.json
+*.csv
+
+# Lokala editor-/systemfiler
+.DS_Store
+Users/
