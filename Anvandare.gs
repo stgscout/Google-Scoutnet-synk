@@ -840,7 +840,7 @@ function stgAnv_skickaValkomstTillBefintligaEjInloggade_(konfig, endastEpostElle
   };
 
   console.info(
-    "%s: Välkomstmejl till ej inloggade%s",
+    "%s: Välkomstmejl till aldrig inloggade%s",
     dryRun ? "=== TORRKÖRNING" : "=== SKICKAR",
     createdSinceDate ? " (skapade fr.o.m. " + createdSinceDate + ") ===" : " ==="
   );

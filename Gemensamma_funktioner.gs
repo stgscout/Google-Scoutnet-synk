@@ -4,7 +4,7 @@
  * @version 2022-12-30
  *
  * STGSCOUT: Utökar Scoutnet-menyn i Google Kalkylark med undermenyn
- * "Kårkonto & mejl" för admin-åtgärder (lösenordsåterställning, ej inloggade,
+ * "Kårkonto & mejl" för admin-åtgärder (lösenordsåterställning, aldrig inloggade,
  * 2FA-instruktioner och testmejl) med bekräftelsedialoger.
  */
 
@@ -21,8 +21,8 @@ function onOpen() {
       .addItem("Återställ lösenord & skicka mejl...", "menyAterstallLosenord")
       .addItem("Skicka lösenordsinstruktioner...", "menySkickaLosenordsinstruktioner")
       .addSeparator()
-      .addItem("Ej inloggade: Visa lista (torrkörning)", "menyEjInloggadeTorrkorning")
-      .addItem("Ej inloggade: Skicka välkomstmejl...", "menyEjInloggadeSkicka")
+      .addItem("Aldrig inloggade: Visa lista (torrkörning)", "menyEjInloggadeTorrkorning")
+      .addItem("Aldrig inloggade: Skicka välkomstmejl...", "menyEjInloggadeSkicka")
       .addSeparator()
       .addItem("2FA till admins: Visa lista (torrkörning)", "meny2FAAdminsTorrkorning")
       .addItem("2FA till admins: Skicka instruktioner", "meny2FAAdminsSkicka")
@@ -165,13 +165,13 @@ function stgMeny_formatAccountDetails_(details, maxItems) {
 
 
 /**
- * Menyval: Torrkörning för välkomstmejl till befintliga ej inloggade konton (nyast överst).
+ * Menyval: Torrkörning för välkomstmejl till befintliga aldrig inloggade konton (nyast överst).
  */
 function menyEjInloggadeTorrkorning() {
   const ui = SpreadsheetApp.getUi();
   const res = skickaValkomstmejlTillEjInloggadeTorrkorning();
   ui.alert(
-    "Torrkörning — Ej inloggade konton, nyast överst (inga mejl skickades)",
+    "Torrkörning — Aldrig inloggade konton, nyast överst (inga mejl skickades)",
     "Skulle få välkomstmejl (" + res.sent.length + "):\n" + stgMeny_formatAccountDetails_(res.sentDetails, 20) +
       "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatAccountDetails_(res.missingEmailDetails, 10) +
       "\n\nHoppade över (" + res.skipped.length + ")",
@@ -181,16 +181,16 @@ function menyEjInloggadeTorrkorning() {
 
 
 /**
- * Menyval: Skicka välkomstmejl (med nytt 5-dagars tillfälligt lösenord) till ej inloggade konton.
+ * Menyval: Skicka välkomstmejl (med nytt 5-dagars tillfälligt lösenord) till aldrig inloggade konton.
  */
 function menyEjInloggadeSkicka() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.prompt(
-    "Skicka välkomstmejl till ej inloggade",
+    "Skicka välkomstmejl till aldrig inloggade",
     "Ange något av följande:\n" +
       "• En eller flera @" + KONFIG_OBJECT.DOMAIN + "-adresser (kommaseparerade)\n" +
       "• Ett startdatum ÅÅÅÅ-MM-DD (t.ex. 2026-08-01) för konton skapade fr.o.m. det datumet\n" +
-      "• Lämna TOMT för alla aktiva ej inloggade som inte fått välkomstmejl ännu:",
+      "• Lämna TOMT för alla aktiva aldrig inloggade som inte fått välkomstmejl ännu:",
     ui.ButtonSet.OK_CANCEL
   );
   if (resp.getSelectedButton() !== ui.Button.OK) {
@@ -223,7 +223,7 @@ function menyEjInloggadeSkicka() {
 
   const res = skickaValkomstmejlTillEjInloggade(input || undefined);
   ui.alert(
-    "Resultat — Välkomstmejl till ej inloggade",
+    "Resultat — Välkomstmejl till aldrig inloggade",
     "Skickade (" + res.sent.length + "):\n" + stgMeny_formatAccountDetails_(res.sentDetails, 20) +
       "\n\nSaknar extern e-post (" + res.missingEmail.length + "):\n" + stgMeny_formatAccountDetails_(res.missingEmailDetails, 10) +
       "\n\nHoppade över (" + res.skipped.length + ")",
@@ -304,7 +304,7 @@ function meny2FAAnvandare() {
     ui.alert(
       "Inga mottagare utan 2FA",
       "Inga aktiva användare utan 2FA matchade.\n\nHar redan 2FA: " + preview.alreadyEnrolled.length +
-        "\nHoppade över (t.ex. ej inloggade/avstängda): " + preview.skipped.length,
+        "\nHoppade över (t.ex. aldrig inloggade/avstängda): " + preview.skipped.length,
       ui.ButtonSet.OK
     );
     return;
